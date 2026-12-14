@@ -43,13 +43,50 @@ let blobLevel = {
     { x: 1960, w: 120, top: 397 }
   ],
 
-  // no conversations yet
-  triggers: [],
+  // Flickerling's lines on this planet
+  triggers: [
 
-  // PLACEHOLDER stars lying in the level
+    {
+      x: 70,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Softer here. Everything bobs a little." },
+        { speaker: "FLICKERLING", text: "No rush. Look around." }
+      ]
+    },
+
+    {
+      x: 800,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Bubbles. They rise, they pop, they come back. Nobody minds." }
+      ]
+    },
+
+    {
+      x: 1480,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "You stopped to watch the bubbles. I noticed." },
+        { speaker: "FLICKERLING", text: "That's allowed. Not everything is a race to the door." }
+      ]
+    },
+
+    {
+      x: 1965,
+      done: false,
+      needsStars: true,
+      lines: [
+        { speaker: "FLICKERLING", text: "One more planet after this. It feels familiar. I can't say why." }
+      ]
+    }
+  ],
+
+  // stars lying in the level (spaced unevenly on purpose, one needs a jump to reach)
   stars: [
-    { x: 550,  y: 305, floating: true },
-    { x: 650,  y: 225, floating: true },
-    { x: 1155, y: 252, floating: true }
+    { x: 412,  y: 330, floating: true },
+    { x: 648,  y: 222, floating: true },
+    { x: 1160, y: 250, floating: true },
+    { x: 1545, y: 300, floating: true }
   ]
 };

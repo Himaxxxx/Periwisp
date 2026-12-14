@@ -56,7 +56,37 @@ let finalLevel = {
     { x: 3370, w: 270, top: 397 }
   ],
 
-  triggers: [],
+  // Flickerling's lines on the last planet
+  triggers: [
+
+    {
+      x: 60,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Oh." },
+        { speaker: "FLICKERLING", text: "Look at the tree. The light in the trunk." },
+        { speaker: "FLICKERLING", text: "That's the same light you have." }
+      ]
+    },
+
+    {
+      x: 1480,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Those lanterns up there. Gold, ember, pink. One from each place." },
+        { speaker: "FLICKERLING", text: "You carried them here without noticing." }
+      ]
+    },
+
+    {
+      x: 3100,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "This is the last door." },
+        { speaker: "FLICKERLING", text: "I'll stay here. You know the way." }
+      ]
+    }
+  ],
 
   // no stars, so the exit is open
   stars: []

@@ -1,5 +1,6 @@
 // Tutorial planet dialogue
 // Each trigger starts a conversation when Periwisp reaches that x position.
+// (Only two voices in this game: Flickerling, and Periwisp's own thoughts.)
 
 let tutorialTriggers = [
 
@@ -7,8 +8,8 @@ let tutorialTriggers = [
     x: 80,
     done: false,
     lines: [
-      { speaker: "FLICKERLING", text: "Hello. Don't mind the light, it's always this bright here." },
-      { speaker: "FLICKERLING", text: "Try walking first. Left and right, with the arrow keys." }
+      { speaker: "FLICKERLING", text: "Oh, you're awake. Good." },
+      { speaker: "FLICKERLING", text: "Try walking. Left and right, with the arrow keys." }
     ]
   },
 
@@ -16,7 +17,7 @@ let tutorialTriggers = [
     x: 190,
     done: false,
     lines: [
-      { speaker: "FLICKERLING", text: "The ground stops here. It does that on this planet. Press up to jump, and keep steering while you're in the air." }
+      { speaker: "FLICKERLING", text: "The ground stops here. Press up to jump. You can steer while you're in the air." }
     ]
   },
 
@@ -24,7 +25,7 @@ let tutorialTriggers = [
     x: 340,
     done: false,
     lines: [
-      { speaker: "FLICKERLING", text: "Some ledges are too tall to walk into. Jump up them, then keep going." }
+      { speaker: "FLICKERLING", text: "Some ledges are taller than they look. Jump onto them and keep going." }
     ]
   },
 
@@ -32,7 +33,7 @@ let tutorialTriggers = [
     x: 560,
     done: false,
     lines: [
-      { speaker: "FLICKERLING", text: "The ground ends up ahead, but the platforms keep going. You can jump up through them and land on top." }
+      { speaker: "FLICKERLING", text: "The ground ends ahead, but the platforms keep going. You can jump up through them and land on top." }
     ]
   },
 
@@ -40,8 +41,8 @@ let tutorialTriggers = [
     x: 1210,
     done: false,
     lines: [
-      { speaker: "FLICKERLING", text: "You jump so well. I never had to learn how. I just float." },
-      { speaker: "FLICKERLING", text: "Funny, the things I forget about you." }
+      { speaker: "FLICKERLING", text: "You're good at this. I never had to learn. I just float." },
+      { speaker: "FLICKERLING", text: "Neither of us remembers learning anything, though. It's just there when we need it." }
     ]
   },
 
@@ -50,9 +51,9 @@ let tutorialTriggers = [
     done: false,
     giveStar: true,
     lines: [
-      { speaker: "FLICKERLING", text: "That door leads on to the next planet." },
-      { speaker: "FLICKERLING", text: "Before you go, take this. I don't know what it's for yet." },
-      { speaker: "FLICKERLING", text: "It felt like yours." }
+      { speaker: "FLICKERLING", text: "That door leads to the next planet." },
+      { speaker: "FLICKERLING", text: "Take this before you go. I found it beside you when you woke up. I think it's yours." },
+      { speaker: "FLICKERLING", text: "I don't know what it does. Maybe you will, later." }
     ]
   }
 
@@ -60,14 +61,14 @@ let tutorialTriggers = [
 
 // Flickerling's line after the first fall
 let respawnDialogue = [
-  { speaker: "FLICKERLING", text: "Ah. The gaps do that." },
-  { speaker: "FLICKERLING", text: "Just start again from here. It's only a fall." }
+  { speaker: "FLICKERLING", text: "You fell. It happens." },
+  { speaker: "FLICKERLING", text: "Start again from the beginning of the planet. Nothing is lost." }
 ];
 
 // Flickerling's line when the exit is tried without all the stars
 let exitBlockedDialogue = [
-  { speaker: "FLICKERLING", text: "The portal won't let you go yet. There are still stars out there." },
-  { speaker: "FLICKERLING", text: "Gather every one, then come back." }
+  { speaker: "FLICKERLING", text: "The door won't open yet. Some of your stars are still out there." },
+  { speaker: "FLICKERLING", text: "Find them all, then come back." }
 ];
 
 // Tutorial platforms, left to right

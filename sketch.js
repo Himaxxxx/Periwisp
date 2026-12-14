@@ -1,4 +1,8 @@
-// player position
+// ============================================================
+// PERIWISP - sketch.js
+// ============================================================
+
+// player position (set properly in resetLevel)
 let x = 80;
 let y = 397;
 
@@ -54,11 +58,27 @@ let exitWarned = false; // true once Flickerling has warned about the locked doo
 let dialogueGivesStar = false; // true if this conversation ends by giving a star
 let starGiftTimer = 0; // counts down while the star flies to Periwisp
 
+// menu, help and HUD
+let menuItems = ["RESUME", "HOW TO PLAY", "RESTART PLANET", "TITLE SCREEN"];
+let menuIndex = 0; // which menu item is highlighted
+let menuReturn = "playing"; // the state to go back to when the menu closes
+let helpFrom = "menu"; // where the help screen was opened from ("start" or "menu")
+let starPulse = 0; // counts down after a star is collected (makes the counter pop)
+
+let menuButton = { x: 706, y: 10, w: 84, h: 30 }; // the clickable MENU button (game coordinates)
+let startButton = { x: 250, y: 385, w: 300, h: 42 };
+let helpLink = { x: 310, y: 474, w: 180, h: 20 };
+let helpBackButton = { x: 330, y: 396, w: 140, h: 34 };
+
+let titleStars = []; // the random stars behind the title
+
 let p5Rect; // p5's own rect(), kept so the snapping version can call it
 
 
 function installCrispRects() {
-  
+
+  // replaces rect() with a version whose edges land on exact screen pixels,
+  // so neighbouring shapes never leave hairline gaps
   p5Rect = window.rect;
 
   window.rect = function (rx, ry, rw, rh) {
@@ -124,6 +144,7 @@ function setup() {
   nextShootingStarTime = millis() + 4000;
 
   makeSkyStars();
+  makeTitleStars();
 
   loadLevel("tutorial"); // first level
 
@@ -167,20 +188,8 @@ function draw() {
     movePeriwisp();
     updateCamera();
 
-    drawBackground();
-
-    // the level itself slides left as the camera moves right
-    push();
-    translate(-camX, 0);
-
-    drawGround();
-    drawCollectibleStars();
-    drawExit();
-
-    drawPeriwisp(x, y);
-    drawFlickerling();
-
-    pop();
+    drawScene(true);
+    drawHUD();
 
   } else if (gameState === "dying") {
 
@@ -198,29 +207,39 @@ function draw() {
 
     pop();
 
-  } else if (gameState === "complete" || gameState === "dialogue") {
+    drawHUD();
 
-    // same scene, kept running behind the message or the speech bubble
-    drawBackground();
+  } else if (gameState === "dialogue") {
 
-    push();
-    translate(-camX, 0);
+    // same scene, kept running behind the speech bubble
+    drawScene(true);
+    drawHUD();
+    drawDialogueBox();
 
-    drawGround();
-    drawCollectibleStars();
-    drawExit();
+  } else if (gameState === "complete") {
 
-    drawPeriwisp(x, y);
-    drawFlickerling();
+    drawScene(true);
+    drawCompleteScreen();
 
-    pop();
+  } else if (gameState === "menu") {
 
-    if (gameState === "complete") {
-      drawCompleteScreen();
+    drawScene(true);
+    drawHUD();
+    drawMenu();
+
+  } else if (gameState === "help") {
+
+    if (helpFrom === "start") {
+
+      drawStartBackground();
+
     } else {
-      drawDialogueBox();
+
+      drawScene(true);
+      drawHUD();
     }
 
+    drawHelp();
   }
 
   drawingContext.restore();
@@ -559,16 +578,54 @@ function movePeriwisp() {
 
 function keyPressed() {
 
-  // start game
+  let menuKey = (keyCode === ESCAPE || key === "p" || key === "P");
+  let confirmKey = (keyCode === ENTER || key === " ");
+
+  // title screen
   if (gameState === "start") {
 
-    if (keyCode === ENTER || key === " ") {
+    if (confirmKey) {
 
-      gameState = "playing";
+      startGame();
+    }
 
-      // start the shooting star timer when the game begins
-      nextShootingStarTime = millis() + random(4000, 12000);
+    if (key === "h" || key === "H") {
 
+      openHelp("start");
+    }
+
+    return false;
+  }
+
+  // how to play
+  if (gameState === "help") {
+
+    if (confirmKey || menuKey) {
+
+      closeHelp();
+    }
+
+    return false;
+  }
+
+  // pause menu
+  if (gameState === "menu") {
+
+    if (keyCode === UP_ARROW) {
+
+      menuIndex = (menuIndex + menuItems.length - 1) % menuItems.length;
+
+    } else if (keyCode === DOWN_ARROW) {
+
+      menuIndex = (menuIndex + 1) % menuItems.length;
+
+    } else if (confirmKey) {
+
+      chooseMenuItem(menuIndex);
+
+    } else if (menuKey) {
+
+      resumeGame();
     }
 
     return false;
@@ -577,10 +634,13 @@ function keyPressed() {
   // talking
   if (gameState === "dialogue") {
 
-    if (keyCode === ENTER || key === " ") {
+    if (menuKey) {
+
+      openMenu();
+
+    } else if (confirmKey) {
 
       advanceDialogue();
-
     }
 
     return false;
@@ -589,7 +649,7 @@ function keyPressed() {
   // planet complete: go on to the next one
   if (gameState === "complete") {
 
-    if (keyCode === ENTER || key === " ") {
+    if (confirmKey) {
 
       let next = getNextLevel();
 
@@ -603,6 +663,13 @@ function keyPressed() {
       }
     }
 
+    return false;
+  }
+
+  // open the menu
+  if (menuKey && gameState === "playing") {
+
+    openMenu();
     return false;
   }
 
@@ -681,10 +748,18 @@ function drawStartScreen() {
   rect(490, 215 - floatY, 3, 9);
   rect(487, 218 - floatY, 9, 3);
 
-  rect(410, 340 + floatY, 3, 8);
-  rect(407, 343 + floatY, 9, 3);
+  rect(230, 335 + floatY, 3, 8);
+  rect(227, 338 + floatY, 9, 3);
 
-  // start button frame
+  // start button frame (it brightens when the mouse is over it)
+  let overStart = overRect(gameMouseX(), gameMouseY(), startButton);
+
+  if (overStart) {
+
+    fill(120, 105, 180, 50);
+    rect(startButton.x, startButton.y, startButton.w, startButton.h);
+  }
+
   stroke(120, 105, 180, 180);
   strokeWeight(2);
   noFill();
@@ -701,11 +776,24 @@ function drawStartScreen() {
   textSize(12);
   text("←  →  MOVE       ↑  JUMP", GAME_W / 2, 458);
 
+  // help hint
+  if (overRect(gameMouseX(), gameMouseY(), helpLink)) {
+    fill(255, 235, 150);
+  } else {
+    fill(140, 125, 195);
+  }
+
+  textSize(11);
+  text("H  HOW TO PLAY", GAME_W / 2, 484);
+
   textAlign(LEFT, BASELINE);
 }
 
 
 function drawTitleExtras() {
+
+  // slow ribbons of purple and gold light high in the sky
+  drawTitleAurora();
 
   // echo rings spreading out from the two little lights
   for (let k = 0; k < 4; k++) {
@@ -720,8 +808,8 @@ function drawTitleExtras() {
   let ghosts = [
     { x: 95,  y: 140, p: 3, name: "tutorial" },
     { x: 705, y: 110, p: 3, name: "pyro" },
-    { x: 130, y: 330, p: 2, name: "blob" },
-    { x: 690, y: 335, p: 2, name: "final" }
+    { x: 105, y: 340, p: 2, name: "blob" },
+    { x: 740, y: 345, p: 2, name: "final" }
   ];
 
   for (let i = 0; i < ghosts.length; i++) {
@@ -731,6 +819,25 @@ function drawTitleExtras() {
 
     drawPixelPlanet(g.x, gy, g.p, g.name);
     drawPixelCircle(g.x, gy, 11 * g.p, g.p, [10, 6, 30, 120]);
+  }
+
+  // a few small floating islands, like the ones in the game
+  drawTitleIsland(170, 262, 70, 28, 3, 11);
+  drawTitleIsland(600, 248, 84, 30, 3, 23);
+  drawTitleIsland(640, 322, 56, 26, 4, 37);
+
+  // the island Periwisp and Flickerling are standing on
+  drawTitleIsland(262, 284, 260, 66, 0, 5);
+
+  // gold motes rising from the island
+  for (let i = 0; i < 16; i++) {
+
+    let t = ((frameCount * 0.3 + i * 37) % 200) / 200;
+    let mx = 270 + pseudo(i * 3.1) * 240 + sin(frameCount * 0.03 + i) * 6;
+    let my = 280 - t * 210;
+
+    fill(255, 225, 150, 200 * sin(t * PI));
+    rect(round(mx), round(my), 2 + (i % 2), 2 + (i % 2));
   }
 
   // the title's echo: a faint copy sliding behind it
@@ -808,16 +915,8 @@ function drawStartBackground() {
   rect(480, 320, 120, 20);
   rect(560, 300, 80, 20);
 
-  // distant tiny stars
-  for (let i = 0; i < 70; i++) {
-
-    let starX = (i * 137 + 31) % GAME_W;
-    let starY = (i * 83 + 17) % GAME_H;
-    let twinkle = sin(frameCount * 0.04 + i) * 50;
-
-    fill(190, 180, 235, 100 + twinkle);
-    rect(starX, starY, 2, 2);
-  }
+  // a random, clumpy sky of tiny stars
+  drawTitleStars();
 
   // drifting particles
   for (let i = 0; i < bgParticles.length; i++) {
@@ -1108,33 +1207,61 @@ function drawPlatform(p) {
 
 function drawPlatformDecor(p) {
 
-  // walk along the top of the platform and place small things
-  for (let dx = 10; dx < p.w - 14; dx += 14) {
+  // small things grow at uneven spots along the top, with uneven gaps between them
+  let limit = p.w - 22;
+
+  // keep the portal clear
+  if (p === getExitPlatform()) {
+    limit = p.w - 62;
+  }
+
+  // how much of each planet's decor list gets used (so every spot grows something)
+  let maxRoll = 0.5;
+
+  if (currentLevel === "pyro") {
+    maxRoll = 0.6;
+  }
+
+  if (currentLevel === "blob") {
+    maxRoll = 0.55;
+  }
+
+  // floating platforms are small, so they leave more spots empty
+  let skipChance = 0.2;
+
+  if (p.floating) {
+    skipChance = 0.45;
+  }
+
+  let dx = 10 + floor(pseudo(p.x * 0.37 + 2) * 40);
+
+  while (dx < limit) {
 
     let seed = p.x + dx;
-    let roll = pseudo(seed);
+    let roll = pseudo(seed * 1.71 + 3) * maxRoll;
 
-    // floating platforms are small, so they get fewer things
-    if (p.floating && roll > 0.6) {
-      continue;
+    if (pseudo(seed * 0.53 + 7) > skipChance) {
+
+      if (currentLevel === "tutorial") {
+
+        drawTutorialDecor(seed, p.top, roll);
+
+      } else if (currentLevel === "pyro") {
+
+        drawPyroDecor(seed, p.top, roll);
+
+      } else if (currentLevel === "blob") {
+
+        drawBlobDecor(seed, p.top, roll);
+
+      } else if (currentLevel === "final") {
+
+        drawFinalDecor(seed, p.top, roll);
+      }
     }
 
-    if (currentLevel === "tutorial") {
-
-      drawTutorialDecor(seed, p.top, roll);
-
-    } else if (currentLevel === "pyro") {
-
-      drawPyroDecor(seed, p.top, roll);
-
-    } else if (currentLevel === "blob") {
-
-      drawBlobDecor(seed, p.top, roll);
-
-    } else if (currentLevel === "final") {
-
-      drawFinalDecor(seed, p.top, roll);
-    }
+    // a gap of 36 to 125 pixels before the next spot
+    dx = dx + 36 + floor(pseudo(seed * 0.91 + 11) * 90);
   }
 }
 
@@ -1406,6 +1533,8 @@ function loadLevel(name) {
 function restartGame() {
 
   respawnTalkDone = false;
+  respawnTalkPending = false;
+  starPulse = 0;
 
   loadLevel(levelOrder[0]);
 
@@ -2878,6 +3007,7 @@ function collectStars() {
       if (distanceX < 25 && distanceY < 35) {
 
         stars[i].collected = true;
+        starPulse = 30;
       }
     }
   }
@@ -3034,6 +3164,7 @@ function receiveStar() {
 
       stars[i].collected = true;
       starGiftTimer = 70;
+      starPulse = 30;
       return;
     }
   }
@@ -3757,5 +3888,579 @@ function drawWeather() {
 
       rect(px, py, s, s);
     }
+  }
+}
+
+
+// ============================================================
+// SCENE, HUD, MENU AND HELP
+// ============================================================
+
+function drawScene(showPlayer) {
+
+  // the background and the level (the player too, unless showPlayer is false)
+  drawBackground();
+
+  push();
+  translate(-camX, 0);
+
+  drawGround();
+  drawCollectibleStars();
+  drawExit();
+
+  if (showPlayer) {
+
+    drawPeriwisp(x, y);
+    drawFlickerling();
+  }
+
+  pop();
+}
+
+
+function gameMouseX() {
+
+  // the mouse position in game coordinates (not window coordinates)
+  return (mouseX - offsetX) / scaleFactor;
+}
+
+
+function gameMouseY() {
+
+  return (mouseY - offsetY) / scaleFactor;
+}
+
+
+function overRect(mx, my, r) {
+
+  return mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h;
+}
+
+
+function drawBorder(px, py, pw, ph, c, t) {
+
+  fill(c);
+
+  rect(px, py, pw, t);
+  rect(px, py + ph - t, pw, t);
+  rect(px, py, t, ph);
+  rect(px + pw - t, py, t, ph);
+}
+
+
+function drawPanel(px, py, pw, ph, hot) {
+
+  // a dark panel with a thin glowing border
+  fill(14, 10, 34, 220);
+  rect(px, py, pw, ph);
+
+  if (hot) {
+    drawBorder(px, py, pw, ph, [255, 235, 150], 2);
+  } else {
+    drawBorder(px, py, pw, ph, [120, 105, 180], 2);
+  }
+}
+
+
+function drawHUD() {
+
+  textFont("monospace");
+
+  // the star counter (top left), hidden on planets with no stars to find
+  if (stars.length > 0) {
+
+    let got = 0;
+
+    for (let i = 0; i < stars.length; i++) {
+
+      if (stars[i].collected) {
+        got = got + 1;
+      }
+    }
+
+    let bump = 0;
+
+    if (starPulse > 0) {
+
+      starPulse = starPulse - 1;
+      bump = sin((starPulse / 30) * PI);
+    }
+
+    drawPanel(10, 10, 96, 30, bump > 0.2);
+
+    push();
+    translate(30, 27);
+    scale(0.75 + bump * 0.35);
+    drawStarShape(0, 0);
+    pop();
+
+    textAlign(LEFT, CENTER);
+    textSize(14);
+
+    if (got === stars.length) {
+      fill(255, 235, 150);
+    } else {
+      fill(200, 190, 235);
+    }
+
+    text(got + " / " + stars.length, 52, 26);
+  }
+
+  // the menu button (top right)
+  let hover = overRect(gameMouseX(), gameMouseY(), menuButton);
+
+  drawPanel(menuButton.x, menuButton.y, menuButton.w, menuButton.h, hover);
+
+  if (hover) {
+    fill(255, 235, 150);
+  } else {
+    fill(175, 160, 225);
+  }
+
+  rect(menuButton.x + 10, menuButton.y + 9, 12, 2);
+  rect(menuButton.x + 10, menuButton.y + 14, 12, 2);
+  rect(menuButton.x + 10, menuButton.y + 19, 12, 2);
+
+  textAlign(LEFT, CENTER);
+  textSize(12);
+  text("MENU", menuButton.x + 30, menuButton.y + 16);
+
+  textAlign(LEFT, BASELINE);
+}
+
+
+function menuItemRect(i) {
+
+  return { x: 290, y: 188 + i * 46, w: 220, h: 36 };
+}
+
+
+function drawMenu() {
+
+  // dim the game behind the menu
+  fill(10, 6, 30, 170);
+  rect(0, 0, GAME_W, GAME_H);
+
+  drawPanel(250, 110, 300, 290, false);
+
+  textAlign(CENTER, CENTER);
+  textFont("monospace");
+
+  fill(235, 225, 255);
+  textSize(24);
+  text("PAUSED", GAME_W / 2, 146);
+
+  for (let i = 0; i < menuItems.length; i++) {
+
+    let r = menuItemRect(i);
+    let selected = (i === menuIndex);
+
+    if (selected) {
+
+      fill(120, 105, 180, 90);
+      rect(r.x, r.y, r.w, r.h);
+      drawBorder(r.x, r.y, r.w, r.h, [255, 235, 150], 2);
+
+      // a little arrow pointing at the choice
+      fill(230, 170, 40);
+      rect(r.x + 10, r.y + 11, 4, 14);
+      rect(r.x + 14, r.y + 14, 4, 8);
+      rect(r.x + 18, r.y + 16, 2, 4);
+
+      fill(255, 235, 150);
+
+    } else {
+
+      fill(175, 160, 225);
+    }
+
+    textSize(14);
+    text(menuItems[i], GAME_W / 2, r.y + r.h / 2);
+  }
+
+  fill(150, 135, 205);
+  textSize(11);
+  text("↑ ↓  SELECT      ENTER  CHOOSE      ESC  BACK", GAME_W / 2, 380);
+
+  textAlign(LEFT, BASELINE);
+}
+
+
+function drawHelp() {
+
+  // dim whatever is behind
+  fill(10, 6, 30, 215);
+  rect(0, 0, GAME_W, GAME_H);
+
+  drawPanel(120, 50, 560, 400, false);
+
+  textFont("monospace");
+  textAlign(CENTER, CENTER);
+
+  fill(235, 225, 255);
+  textSize(24);
+  text("HOW TO PLAY", GAME_W / 2, 88);
+
+  // the controls
+  let rows = [
+    ["←  →", "walk"],
+    ["↑", "jump (you can steer in the air)"],
+    ["ENTER / SPACE", "talk and continue"],
+    ["ESC  or  P", "open the menu"]
+  ];
+
+  textAlign(LEFT, CENTER);
+  textSize(13);
+
+  for (let i = 0; i < rows.length; i++) {
+
+    fill(255, 235, 150);
+    text(rows[i][0], 165, 135 + i * 28);
+
+    fill(200, 190, 235);
+    text(rows[i][1], 340, 135 + i * 28);
+  }
+
+  // what to do
+  let notes = [
+    "Collect every star on a planet to open its door.",
+    "Stars hide in odd spots. Look high, look low.",
+    "If you fall, you start the planet again. Nothing is lost.",
+    "The counter in the top left keeps track of your stars."
+  ];
+
+  fill(175, 160, 225);
+  textSize(12);
+
+  for (let i = 0; i < notes.length; i++) {
+
+    text(notes[i], 165, 268 + i * 26);
+  }
+
+  // back button
+  let hover = overRect(gameMouseX(), gameMouseY(), helpBackButton);
+
+  drawPanel(helpBackButton.x, helpBackButton.y, helpBackButton.w, helpBackButton.h, hover);
+
+  textAlign(CENTER, CENTER);
+  textSize(14);
+
+  if (hover) {
+    fill(255, 235, 150);
+  } else {
+    fill(200, 190, 235);
+  }
+
+  text("BACK", GAME_W / 2, helpBackButton.y + helpBackButton.h / 2);
+
+  fill(130, 115, 185);
+  textSize(11);
+  text("ENTER  or  ESC", GAME_W / 2, 438);
+
+  textAlign(LEFT, BASELINE);
+}
+
+
+function startGame() {
+
+  gameState = "playing";
+
+  // start the shooting star timer when the game begins
+  nextShootingStarTime = millis() + random(4000, 12000);
+}
+
+
+function openMenu() {
+
+  menuReturn = gameState;
+  menuIndex = 0;
+  gameState = "menu";
+}
+
+
+function resumeGame() {
+
+  gameState = menuReturn;
+}
+
+
+function chooseMenuItem(i) {
+
+  if (i === 0) {
+
+    resumeGame();
+
+  } else if (i === 1) {
+
+    openHelp("menu");
+
+  } else if (i === 2) {
+
+    // start this planet again
+    loadLevel(currentLevel);
+
+  } else if (i === 3) {
+
+    restartGame();
+  }
+}
+
+
+function openHelp(from) {
+
+  helpFrom = from;
+  gameState = "help";
+}
+
+
+function closeHelp() {
+
+  if (helpFrom === "start") {
+    gameState = "start";
+  } else {
+    gameState = "menu";
+  }
+}
+
+
+function mouseMoved() {
+
+  // hovering over a menu item selects it
+  if (gameState === "menu") {
+
+    for (let i = 0; i < menuItems.length; i++) {
+
+      if (overRect(gameMouseX(), gameMouseY(), menuItemRect(i))) {
+
+        menuIndex = i;
+      }
+    }
+  }
+}
+
+
+function mousePressed() {
+
+  let mx = gameMouseX();
+  let my = gameMouseY();
+
+  if (gameState === "start") {
+
+    if (overRect(mx, my, startButton)) {
+
+      startGame();
+
+    } else if (overRect(mx, my, helpLink)) {
+
+      openHelp("start");
+    }
+
+  } else if (gameState === "playing" || gameState === "dialogue") {
+
+    if (overRect(mx, my, menuButton)) {
+
+      openMenu();
+    }
+
+  } else if (gameState === "menu") {
+
+    for (let i = 0; i < menuItems.length; i++) {
+
+      if (overRect(mx, my, menuItemRect(i))) {
+
+        menuIndex = i;
+        chooseMenuItem(i);
+        return false;
+      }
+    }
+
+  } else if (gameState === "help") {
+
+    closeHelp();
+  }
+
+  return false;
+}
+
+
+// ============================================================
+// TITLE SCREEN SCENERY
+// ============================================================
+
+function makeTitleStars() {
+
+  // a random sky for the title screen: some clumps, a few bright ones, no pattern
+  titleStars = [];
+
+  for (let i = 0; i < 120; i++) {
+
+    let sx = random(GAME_W);
+    let sy = pow(random(), 1.3) * (GAME_H - 40);
+
+    // sometimes put a star near an existing one, so they clump naturally
+    if (i > 10 && random() < 0.4) {
+
+      let buddy = titleStars[floor(random(titleStars.length))];
+
+      sx = buddy.x + random(-45, 45);
+      sy = constrain(buddy.y + random(-30, 30), 0, GAME_H);
+    }
+
+    let roll = random();
+    let size = 1;
+
+    if (roll > 0.6) {
+      size = 2;
+    }
+
+    if (roll > 0.92) {
+      size = 3;
+    }
+
+    titleStars.push({
+      x: round(sx),
+      y: round(sy),
+      size: size,
+      sparkle: roll > 0.97,
+      tint: random(),
+      phase: random(TWO_PI),
+      speed: random(0.02, 0.07)
+    });
+  }
+}
+
+
+function drawTitleStars() {
+
+  for (let i = 0; i < titleStars.length; i++) {
+
+    let s = titleStars[i];
+
+    // mostly lavender, some white, a few gold
+    let c = [190, 180, 235];
+
+    if (s.tint > 0.85) {
+      c = [255, 225, 150];
+    } else if (s.tint > 0.6) {
+      c = [235, 235, 255];
+    }
+
+    fill(c[0], c[1], c[2], 110 + 100 * sin(frameCount * s.speed + s.phase));
+    rect(s.x, s.y, s.size, s.size);
+
+    // a rare bright sparkle: a small plus shape
+    if (s.sparkle) {
+
+      rect(s.x - 3, s.y, 3, s.size);
+      rect(s.x + s.size, s.y, 3, s.size);
+      rect(s.x, s.y - 3, s.size, 3);
+      rect(s.x, s.y + s.size, s.size, 3);
+    }
+  }
+}
+
+
+function drawTitleAurora() {
+
+  let ribbons = [
+    { c: [150, 120, 230], y: 70,  a: 24, ph: 0 },
+    { c: [255, 200, 90],  y: 110, a: 14, ph: 2.5 },
+    { c: [110, 140, 240], y: 40,  a: 18, ph: 5 }
+  ];
+
+  for (let r = 0; r < ribbons.length; r++) {
+
+    let rb = ribbons[r];
+
+    for (let wx = 0; wx < GAME_W; wx += 8) {
+
+      let wy = rb.y + round(sin(wx / 110 + frameCount * 0.008 + rb.ph) * 20 + sin(wx / 45 + frameCount * 0.012) * 6);
+
+      for (let k = 0; k < 5; k++) {
+
+        fill(rb.c[0], rb.c[1], rb.c[2], rb.a * (1 - k / 5));
+        rect(wx, wy + k * 9, 8, 9);
+      }
+    }
+  }
+}
+
+
+function drawTitleIsland(ix, top, w, depth, bob, seed) {
+
+  // a little floating rock with glowing plants, in the same style as the game's platforms
+  let y0 = top + round(sin(frameCount * 0.02 + seed) * bob);
+  let taper = min(w * 0.3, 40);
+
+  // soft light underneath
+  fill(120, 105, 180, 20);
+  rect(ix - 8, y0 + depth, w + 16, 8);
+  rect(ix + 14, y0 + depth + 8, w - 28, 6);
+
+  // the rock: rows getting narrower and darker
+  for (let row = 0; row < depth; row += 6) {
+
+    let amount = row / depth;
+    let inset = floor(taper * pow(amount, 1.4));
+
+    let bumpL = 0;
+    let bumpR = 0;
+
+    if (row >= 12) {
+
+      bumpL = floor(pseudo(seed + row * 3) * 6);
+      bumpR = floor(pseudo(seed + row * 7 + 1) * 6);
+    }
+
+    fill(shade([62, 48, 120], [18, 12, 44], amount));
+    rect(ix + inset + bumpL, y0 + row, w - 2 * inset - bumpL - bumpR, 6);
+  }
+
+  // top edge with a lighter lip
+  fill(140, 110, 200);
+  rect(ix, y0, w, 6);
+
+  fill(190, 170, 235);
+  rect(ix, y0, w, 2);
+
+  // little pieces hanging underneath
+  fill(26, 18, 60);
+  rect(round(ix + w * 0.3), y0 + depth, 6, 8);
+  rect(round(ix + w * 0.65), y0 + depth, 6, 6);
+
+  // plants at uneven spots along the top
+  let dx = 12 + floor(pseudo(seed) * 20);
+
+  while (dx < w - 16) {
+
+    let sd = seed + dx;
+
+    if (pseudo(sd * 1.3) < 0.5) {
+
+      // a glowing bulb
+      let pulse = 0.5 + 0.5 * sin(frameCount * 0.06 + sd);
+
+      fill(70, 54, 118);
+      rect(ix + dx + 3, y0 - 8, 2, 8);
+
+      fill(255, 205, 120, 90 + pulse * 100);
+      rect(ix + dx - 1, y0 - 18, 10, 10);
+
+      fill(255, 205, 120);
+      rect(ix + dx + 1, y0 - 16, 6, 6);
+
+      fill(255, 250, 225);
+      rect(ix + dx + 3, y0 - 14, 2, 2);
+
+    } else {
+
+      // a short tuft
+      fill(140, 120, 200);
+      rect(ix + dx, y0 - 5, 2, 5);
+      rect(ix + dx + 3, y0 - 9, 2, 9);
+      rect(ix + dx + 6, y0 - 4, 2, 4);
+    }
+
+    dx = dx + 30 + floor(pseudo(sd * 0.77 + 5) * 50);
   }
 }

@@ -45,13 +45,59 @@ let pyroLevel = {
     { x: 2100, w: 120, top: 397 }
   ],
 
-  // no conversations yet
-  triggers: [],
+  // Flickerling's lines on this planet
+  triggers: [
 
-  // PLACEHOLDER stars lying in the level
+    {
+      x: 90,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Hot. And loud, if you listen." },
+        { speaker: "FLICKERLING", text: "Mind the lava. You'd only start over, but still." }
+      ]
+    },
+
+    {
+      x: 960,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Everything here is on fire and you just keep walking." },
+        { speaker: "FLICKERLING", text: "I'd be nervous. Are you?" }
+      ]
+    },
+
+    {
+      x: 1240,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "Two tall steps ahead. One at a time." }
+      ]
+    },
+
+    {
+      x: 1490,
+      done: false,
+      lines: [
+        { speaker: "FLICKERLING", text: "You hesitated at that gap back there. Then you jumped." },
+        { speaker: "FLICKERLING", text: "I think that's the whole trick." }
+      ]
+    },
+
+    {
+      x: 2110,
+      done: false,
+      needsStars: true,
+      lines: [
+        { speaker: "FLICKERLING", text: "The door's open. Whatever was scary about this place, it's behind you now." }
+      ]
+    }
+  ],
+
+  // stars lying in the level (spaced unevenly on purpose, a couple need a jump to reach)
   stars: [
-    { x: 446,  y: 312, floating: true },
-    { x: 1415, y: 212, floating: true },
-    { x: 1870, y: 292, floating: true }
+    { x: 253,  y: 300, floating: true },
+    { x: 1168, y: 310, floating: true },
+    { x: 1418, y: 212, floating: true },
+    { x: 1873, y: 292, floating: true }
   ]
 };
