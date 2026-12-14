@@ -1,4 +1,4 @@
 # Periwisp
 ATC Periwisp Video Game
 
-Visit game: https://himaxxxx.github.io/Periwisp/
+Visit game: http://periwisp.com/
