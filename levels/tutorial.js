@@ -17,7 +17,7 @@ let tutorialTriggers = [
     x: 190,
     done: false,
     lines: [
-      { speaker: "FLICKERLING", text: "The ground stops here. Press up to jump. You can steer while you're in the air." }
+      { speaker: "FLICKERLING", text: "The ground stops here. Press up to jump." }
     ]
   },
 
