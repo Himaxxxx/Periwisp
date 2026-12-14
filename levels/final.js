@@ -83,7 +83,7 @@ let finalLevel = {
       done: false,
       lines: [
         { speaker: "FLICKERLING", text: "This is the last door." },
-        { speaker: "FLICKERLING", text: "I'll stay here. You know the way." }
+        { speaker: "FLICKERLING", text: "You've come so far." }
       ]
     }
   ],
