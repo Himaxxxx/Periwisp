@@ -52,7 +52,7 @@ let pyroLevel = {
       x: 90,
       done: false,
       lines: [
-        { speaker: "FLICKERLING", text: "Hot. And loud, if you listen." },
+        { speaker: "FLICKERLING", text: "It's hot here." },
         { speaker: "FLICKERLING", text: "Mind the lava. You'd only start over, but still." }
       ]
     },
@@ -93,7 +93,7 @@ let pyroLevel = {
     }
   ],
 
-  // stars lying in the level (spaced unevenly on purpose, a couple need a jump to reach)
+  // stars lying in the level
   stars: [
     { x: 253,  y: 300, floating: true },
     { x: 1168, y: 310, floating: true },
