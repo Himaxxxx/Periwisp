@@ -9,8 +9,8 @@ let offsetX = 0;
 let offsetY = 0;
 
 let velocityY = 0; // vertical speed
-let gravity = 0.8; // adds to velocity to pull character back down to ground
-let jumpPower = -14; // launch power, negative moves up
+let gravity = 0.65; // adds to velocity to pull character back down to ground
+let jumpPower = -13.2; // launch power, negative moves up
 
 let camX = 0;
 let camSmooth = 0;
